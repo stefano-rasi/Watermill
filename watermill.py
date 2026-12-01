@@ -6,7 +6,6 @@ class Watermill:
     CUT_MARGIN = 0.001
 
     ROD_DIAMETER = 4
-    ROD_TOP_GAP = 1
 
     FIT_CLEARANCE = 0.1
     PIN_CLEARANCE = 0.15
@@ -25,7 +24,7 @@ class Watermill:
     POST_DEPTH = 6
     POST_HEADROOM = 7
 
-    WHEEL_COG_GAP = 4
+    WHEEL_CAM_GAP = 4
     WHEEL_DIAMETER = 120
     WHEEL_GROUND_GAP = 5
 
@@ -46,59 +45,44 @@ class Watermill:
 
     KEY_WIDTH = 8
 
-    COG_MARGIN = 3
-    COG_THICKNESS = 4
-    COG_PEG_COUNT = 24
-    COG_HUB_DIAMETER = 12
+    CAM_GAP = 1
+    CAM_RADIUS = 28
+    CAM_LOBE_COUNT = 2
+    CAM_THICKNESS = 5
+    CAM_LOBE_WIDTH = 5
+    CAM_HUB_DIAMETER = 12
 
-    PEG_LENGTH = 8
-    PEG_DIAMETER = 3
+    HAMMER_GAP = 0.5
+    HAMMER_REST = 10
+    HAMMER_COUNT = 2
+    HAMMER_REACH = 5
+    HAMMER_WIDTH = 6
+    HAMMER_LENGTH = 70
+    HAMMER_HEIGHT = 6
+    HAMMER_MIN_LIFT = 5
 
-    MESH_BACKLASH = 1
+    HEAD_DROP = 15
+    HEAD_LENGTH = 12
+    HEAD_POSITION = 35
 
-    STAVE_COUNT = 8
-    STAVE_LENGTH = 10
-    STAVE_DIAMETER = 3
-    STAVE_ENGAGEMENT = 5
+    PIVOT_TAIL = 6
+    PIVOT_DEPTH = 10
+    PIVOT_WIDTH = 5
+    PIVOT_HEADROOM = 5
 
-    LANTERN_GAP = 1
-    LANTERN_MARGIN = 2
-    LANTERN_DIAMETER = 24
-    LANTERN_THICKNESS = 3
+    ANVIL_MARGIN = 2
 
-    BLOCK_GAP = 1
-    BLOCK_WALL = 1
+    BLOCK_WALL = 4
     BLOCK_WIDTH = 16
-    BLOCK_HEADROOM = 8
-    BLOCK_SOCKET_DEPTH = 15
+    BLOCK_HEADROOM = 7
+    BLOCK_SOCKET_DEPTH = 6
 
-    SPINDLE_KEY_WIDTH = 10
-
-    COLLAR_DIAMETER = 15
-
-    LEG_GAP = 3
-    LEG_WIDTH = 8
+    HOUSE_MARGIN = 4
 
     PIN_INSET = 8
     PIN_LENGTH = 3
     PIN_DIAMETER = 3
     PIN_HEADROOM = 0.5
-
-    HOUSE_MARGIN = 4
-
-    FLOOR_GAP = 2
-    FLOOR_DEPTH = 24
-    FLOOR_THICKNESS = 4
-
-    STONE_GAP = 0.5
-    STONE_DIAMETER = 40
-
-    EYE_CLEARANCE = 0.7
-
-    BED_STONE_HEIGHT = 5
-
-    RUNNER_HEIGHT = 8
-    RUNNER_SOCKET_DEPTH = 6
 
     PIER_GAP = 10
     PIER_THICKNESS = 8
@@ -130,10 +114,7 @@ class Watermill:
 
         self.axle_z = self.SILL_HEIGHT + self.WHEEL_GROUND_GAP + self.wheel_radius
 
-        self.block_y = self.PEG_LENGTH + self.BLOCK_GAP
-        self.hub_end_y = self.block_y - self.HUB_GAP
-        self.cog_back_y = -self.COG_THICKNESS
-        self.shroud_outer_y = self.cog_back_y - self.WHEEL_COG_GAP
+        self.shroud_outer_y = -self.WHEEL_CAM_GAP
         self.shroud_inner_y = self.shroud_outer_y - self.SHROUD_THICKNESS
         self.disc_inner_y = self.shroud_inner_y - self.BUCKET_WIDTH
         self.disc_outer_y = self.disc_inner_y - self.SHROUD_THICKNESS
@@ -141,72 +122,56 @@ class Watermill:
         self.post_inner_y = self.disc_outer_y - self.HUB_GAP
         self.post_outer_y = self.post_inner_y - self.POST_DEPTH
 
-        self.peg_radius = self.PEG_DIAMETER/2
-        self.stave_radius = self.STAVE_DIAMETER/2
+        self.hammer_pitch = self.HAMMER_WIDTH + self.HAMMER_GAP*2 + self.PIVOT_WIDTH
+        self.hammer_ys = [self.CAM_THICKNESS/2 + i*self.hammer_pitch for i in range(self.HAMMER_COUNT)]
 
-        self.lantern_radius = self.LANTERN_DIAMETER/2
-        self.cog_radius = self.lantern_radius*self.COG_PEG_COUNT/self.STAVE_COUNT
-        self.cog_outer_radius = self.cog_radius + self.peg_radius + self.COG_MARGIN
-        self.cog_inner_radius = self.cog_radius - self.peg_radius - self.COG_MARGIN
+        assert self.CAM_THICKNESS <= self.HAMMER_WIDTH, 'Cams are wider than the hammers'
 
-        pitch = 2*math.pi*self.lantern_radius/self.STAVE_COUNT
-
-        assert pitch - self.PEG_DIAMETER - self.STAVE_DIAMETER >= self.MESH_BACKLASH, 'Pegs and staves are too thick for the pitch'
-
-        self.lantern_y = self.STAVE_ENGAGEMENT + self.lantern_radius
-        self.lantern_disc_radius = self.lantern_radius + self.stave_radius + self.LANTERN_MARGIN
-
-        assert self.lantern_y - self.lantern_disc_radius >= self.LANTERN_GAP, 'Lantern touches the cog wheel'
-
-        chord = math.sqrt(self.lantern_disc_radius**2 - (self.lantern_y - self.PEG_LENGTH)**2)
-        lowest_peg_z = self.axle_z + math.sqrt(self.cog_radius**2 - (chord + self.peg_radius)**2)
-
-        self.lantern_z = lowest_peg_z - self.peg_radius - self.LANTERN_GAP
-        self.lantern_bottom_z = self.lantern_z - self.LANTERN_THICKNESS
-        self.cap_z = self.lantern_z + self.STAVE_LENGTH
-        self.lantern_top_z = self.cap_z + self.LANTERN_THICKNESS
-
-        assert self.cap_z - self.axle_z - self.cog_radius - self.peg_radius >= self.LANTERN_GAP, 'Pegs reach the lantern cap'
-
-        self.floor_z = self.lantern_top_z + self.FLOOR_GAP
-        self.bed_z = self.floor_z + self.FLOOR_THICKNESS
-        self.runner_z = self.bed_z + self.BED_STONE_HEIGHT + self.STONE_GAP
-        self.spindle_top_z = self.runner_z + self.RUNNER_SOCKET_DEPTH
-
-        self.stone_radius = self.STONE_DIAMETER/2
-
-        assert self.lantern_y - self.stone_radius > self.shroud_outer_y, 'Millstones reach the waterwheel'
-
+        self.cam_end_y = self.hammer_ys[-1] + self.CAM_THICKNESS/2
+        self.block_y = self.cam_end_y + self.HUB_GAP
+        self.block_rear_y = self.block_y + self.BLOCK_SOCKET_DEPTH + self.BLOCK_WALL
         self.block_top_z = self.axle_z + self.BLOCK_HEADROOM
-        self.block_rear_y = self.lantern_y + self.COLLAR_DIAMETER/2
-        self.axle_socket_depth = self.lantern_y - self.fit_radius - self.BLOCK_WALL - self.block_y
 
-        assert self.axle_socket_depth >= self.POST_DEPTH/2, 'Axle socket is too shallow'
+        self.pivot_front_y = self.hammer_ys[0] - self.HAMMER_WIDTH/2 - self.HAMMER_GAP - self.PIVOT_WIDTH
+        self.pivot_rear_y = self.hammer_ys[-1] + self.HAMMER_WIDTH/2 + self.HAMMER_GAP + self.PIVOT_WIDTH
 
-        assert self.block_top_z - self.BLOCK_SOCKET_DEPTH > self.SILL_HEIGHT, 'Spindle socket reaches the ground'
+        self.hammer_tip_x = -self.HAMMER_REACH
+        self.pivot_x = self.hammer_tip_x - self.HAMMER_LENGTH
+        self.head_x = self.hammer_tip_x - self.HEAD_POSITION
 
-        assert self.lantern_bottom_z > self.block_top_z, 'Lantern sits below the block'
+        self.hammer_z = self.axle_z + self.HAMMER_REST
+        self.pivot_z = self.hammer_z + self.HAMMER_HEIGHT/2
+        self.head_z = self.hammer_z - self.HEAD_DROP
 
-        self.spindle_key_radius = self.SPINDLE_KEY_WIDTH/2/math.cos(math.pi/6)
+        assert self.head_z > self.axle_z - self.wheel_radius, 'Hammer heads hang too low'
 
-        assert self.COLLAR_DIAMETER/2 > self.spindle_key_radius + self.FIT_CLEARANCE, 'Collar does not hold the lantern'
+        assert self.CAM_HUB_DIAMETER/2 < self.HAMMER_REST, 'Cam hubs touch the hammers'
 
-        self.eye_radius = self.spindle_key_radius + self.EYE_CLEARANCE
+        release_z = math.sqrt(self.CAM_RADIUS**2 - self.HAMMER_REACH**2)
 
-        self.leg_x = self.lantern_disc_radius + self.LEG_GAP + self.LEG_WIDTH/2
-        self.house_half_width = self.leg_x + self.LEG_WIDTH/2 + self.HOUSE_MARGIN
-        self.house_rear_y = self.lantern_y + self.FLOOR_DEPTH/2
+        self.tip_lift = release_z - self.HAMMER_REST
+        self.head_lift = self.tip_lift*(self.HAMMER_LENGTH - self.HEAD_POSITION)/self.HAMMER_LENGTH
+
+        assert self.head_lift >= self.HAMMER_MIN_LIFT, 'Cams do not lift the hammers enough'
+
+        assert -self.head_x - self.HEAD_LENGTH/2 - self.CAM_RADIUS >= self.CAM_GAP, 'Cams reach the hammer heads'
+
+        self.house_front_y = self.pivot_front_y - self.HOUSE_MARGIN
+        self.house_rear_y = max(self.pivot_rear_y, self.block_rear_y) + self.HOUSE_MARGIN
+        self.house_left_x = self.pivot_x - self.PIVOT_DEPTH/2 - self.HOUSE_MARGIN
+        self.house_right_x = self.BLOCK_WIDTH/2 + self.HOUSE_MARGIN
 
         self.pier_right = -self.wheel_radius - self.PIER_GAP
+
+        assert self.house_left_x > self.FRAME_LEFT + self.SILL_WIDTH, 'Hammers do not fit in the frame'
 
         self.flume_z = self.axle_z + self.wheel_radius + self.FLUME_GAP
         self.flume_top_z = self.flume_z + self.FLUME_FLOOR_HIGH + self.FLUME_DEPTH
         self.flume_outer_width = self.FLUME_WIDTH + self.FLUME_WALL*2
         self.flume_pins = (self.FRAME_LEFT + self.PIN_INSET, self.pier_right - self.PIN_INSET)
 
-        self.axle_length = self.block_y + self.axle_socket_depth - self.post_outer_y
-        self.spindle_rod_bottom_z = self.block_top_z - self.BLOCK_SOCKET_DEPTH
-        self.spindle_rod_length = self.spindle_top_z - self.ROD_TOP_GAP - self.spindle_rod_bottom_z
+        self.axle_length = self.block_y + self.BLOCK_SOCKET_DEPTH - self.post_outer_y
+        self.pivot_rod_length = self.pivot_rear_y - self.pivot_front_y
 
     def box(self, x0, x1, y0, y1, z0, z1):
         return cq.Workplane('XY').box(x1 - x0, y1 - y0, z1 - z0).translate(((x0 + x1)/2, (y0 + y1)/2, (z0 + z1)/2))
@@ -225,9 +190,6 @@ class Watermill:
 
     def z_cylinder(self, radius, z0, z1, x=0, y=0):
         return cq.Workplane('XY', origin=(x, y, z0)).circle(radius).extrude(z1 - z0)
-
-    def z_hexagon(self, width, z0, z1, x=0, y=0):
-        return cq.Workplane('XY', origin=(x, y, z0)).polygon(6, width/math.cos(math.pi/6)).extrude(z1 - z0)
 
     def spokes(self, inner_radius, outer_radius, y0, y1, count, width):
         spoke = self.box(inner_radius, outer_radius, y0, y1, -width/2, width/2)
@@ -265,8 +227,8 @@ class Watermill:
             self.y_ring(self.sole_inner_radius, self.wheel_radius, self.disc_outer_y, self.disc_inner_y)
             .union(self.y_ring(self.sole_inner_radius, self.sole_radius, self.disc_inner_y, self.shroud_inner_y))
             .union(self.spokes(0, self.sole_inner_radius + self.CUT_MARGIN, self.disc_outer_y, self.disc_inner_y, self.SPOKE_COUNT, self.SPOKE_WIDTH))
-            .union(self.y_cylinder(self.hub_radius, self.disc_outer_y, self.cog_back_y))
-            .union(self.y_hexagon(self.KEY_WIDTH, self.cog_back_y, self.hub_end_y))
+            .union(self.y_cylinder(self.hub_radius, self.disc_outer_y, 0))
+            .union(self.y_hexagon(self.KEY_WIDTH, 0, self.cam_end_y))
         )
 
         buckets = self.bucket(0)
@@ -279,7 +241,7 @@ class Watermill:
         for x, z in self.sole_pin_positions():
             wheel = wheel.union(self.y_cylinder(self.SOLE_PIN_DIAMETER/2, self.shroud_inner_y - self.CUT_MARGIN, self.shroud_outer_y, x, z))
 
-        return wheel.cut(self.y_cylinder(self.bearing_radius, self.disc_outer_y - self.CUT_MARGIN, self.hub_end_y + self.CUT_MARGIN)).translate((0, 0, self.axle_z))
+        return wheel.cut(self.y_cylinder(self.bearing_radius, self.disc_outer_y - self.CUT_MARGIN, self.cam_end_y + self.CUT_MARGIN)).translate((0, 0, self.axle_z))
 
     def shroud(self):
         shroud = self.y_ring(self.sole_inner_radius, self.wheel_radius, self.shroud_inner_y, self.shroud_outer_y)
@@ -289,71 +251,42 @@ class Watermill:
 
         return shroud.translate((0, 0, self.axle_z))
 
-    def cog_wheel(self):
-        cog = (
-            self.y_ring(self.cog_inner_radius, self.cog_outer_radius, self.cog_back_y, 0)
-            .union(self.spokes(0, self.cog_inner_radius + self.CUT_MARGIN, self.cog_back_y, 0, self.SPOKE_COUNT, self.SPOKE_WIDTH))
-            .union(self.y_cylinder(self.COG_HUB_DIAMETER/2, self.cog_back_y, self.hub_end_y))
+    def cam(self, index):
+        y0 = self.hammer_ys[index] - self.CAM_THICKNESS/2
+        y1 = y0 + self.CAM_THICKNESS
+
+        end_y = self.hammer_ys[index + 1] - self.CAM_THICKNESS/2 if index + 1 < self.HAMMER_COUNT else y1
+
+        tip = self.CAM_RADIUS - self.CAM_LOBE_WIDTH/2
+
+        lobe = (
+            self.box(0, tip, y0, y1, -self.CAM_LOBE_WIDTH/2, self.CAM_LOBE_WIDTH/2)
+            .union(self.y_cylinder(self.CAM_LOBE_WIDTH/2, y0, y1, tip, 0))
         )
 
-        for i in range(self.COG_PEG_COUNT):
-            x, z = self.polar(self.cog_radius, (i + 0.5)*2*math.pi/self.COG_PEG_COUNT)
+        cam = self.y_cylinder(self.CAM_HUB_DIAMETER/2, y0, end_y)
 
-            cog = cog.union(self.y_cylinder(self.peg_radius, -self.CUT_MARGIN, self.PEG_LENGTH, x, z))
+        for i in range(self.CAM_LOBE_COUNT):
+            angle = (i/self.CAM_LOBE_COUNT + index/(self.CAM_LOBE_COUNT*self.HAMMER_COUNT))*360
 
-        return cog.cut(self.y_hexagon(self.KEY_WIDTH + self.FIT_CLEARANCE*2, self.cog_back_y - self.CUT_MARGIN, self.hub_end_y + self.CUT_MARGIN)).translate((0, 0, self.axle_z))
+            cam = cam.union(lobe.rotate((0, 0, 0), (0, 1, 0), angle))
 
-    def stave_positions(self):
-        for i in range(self.STAVE_COUNT):
-            x, y = self.polar(self.lantern_radius, i*2*math.pi/self.STAVE_COUNT)
+        return cam.cut(self.y_hexagon(self.KEY_WIDTH + self.FIT_CLEARANCE*2, y0 - self.CUT_MARGIN, end_y + self.CUT_MARGIN)).translate((0, 0, self.axle_z))
 
-            yield x, self.lantern_y + y
+    def cams(self):
+        return [self.cam(i) for i in range(self.HAMMER_COUNT)]
 
-    def spindle_key_hole(self, z0, z1):
-        return self.z_hexagon(self.SPINDLE_KEY_WIDTH + self.FIT_CLEARANCE*2, z0 - self.CUT_MARGIN, z1 + self.CUT_MARGIN, 0, self.lantern_y)
+    def hammer(self, y):
+        y0, y1 = y - self.HAMMER_WIDTH/2, y + self.HAMMER_WIDTH/2
 
-    def lantern(self):
-        lantern = self.z_cylinder(self.lantern_disc_radius, self.lantern_bottom_z, self.lantern_z, 0, self.lantern_y)
-
-        for x, y in self.stave_positions():
-            lantern = lantern.union(self.z_cylinder(self.stave_radius, self.lantern_z - self.CUT_MARGIN, self.lantern_top_z, x, y))
-
-        return lantern.cut(self.spindle_key_hole(self.lantern_bottom_z, self.lantern_z))
-
-    def lantern_cap(self):
-        cap = self.z_cylinder(self.lantern_disc_radius, self.cap_z, self.lantern_top_z, 0, self.lantern_y)
-
-        for x, y in self.stave_positions():
-            cap = cap.cut(self.z_cylinder(self.stave_radius + self.FIT_CLEARANCE, self.cap_z - self.CUT_MARGIN, self.lantern_top_z + self.CUT_MARGIN, x, y))
-
-        return cap.cut(self.spindle_key_hole(self.cap_z, self.lantern_top_z))
-
-    def spindle(self):
         return (
-            self.z_cylinder(self.COLLAR_DIAMETER/2, self.block_top_z, self.lantern_bottom_z, 0, self.lantern_y)
-            .union(self.z_hexagon(self.SPINDLE_KEY_WIDTH, self.lantern_bottom_z, self.spindle_top_z, 0, self.lantern_y))
-            .cut(self.z_cylinder(self.bearing_radius, self.block_top_z - self.CUT_MARGIN, self.spindle_top_z + self.CUT_MARGIN, 0, self.lantern_y))
+            self.box(self.pivot_x - self.PIVOT_TAIL, self.hammer_tip_x, y0, y1, self.hammer_z, self.hammer_z + self.HAMMER_HEIGHT)
+            .union(self.box(self.head_x - self.HEAD_LENGTH/2, self.head_x + self.HEAD_LENGTH/2, y0, y1, self.head_z, self.hammer_z + self.CUT_MARGIN))
+            .cut(self.y_cylinder(self.bearing_radius, y0 - self.CUT_MARGIN, y1 + self.CUT_MARGIN, self.pivot_x, self.pivot_z))
         )
 
-    def floor(self):
-        half_width = self.leg_x + self.LEG_WIDTH/2
-
-        floor = (
-            self.box(-half_width, half_width, self.lantern_y - self.FLOOR_DEPTH/2, self.house_rear_y, self.floor_z, self.bed_z)
-            .union(self.z_cylinder(self.stone_radius, self.bed_z - self.CUT_MARGIN, self.bed_z + self.BED_STONE_HEIGHT, 0, self.lantern_y))
-            .cut(self.z_cylinder(self.eye_radius, self.floor_z - self.CUT_MARGIN, self.bed_z + self.BED_STONE_HEIGHT + self.CUT_MARGIN, 0, self.lantern_y))
-        )
-
-        for side in (-1, 1):
-            floor = floor.cut(self.z_cylinder(self.pin_hole_radius, self.floor_z - self.CUT_MARGIN, self.floor_z + self.PIN_LENGTH + self.PIN_HEADROOM, side*self.leg_x, self.lantern_y))
-
-        return floor
-
-    def runner_stone(self):
-        return (
-            self.z_cylinder(self.stone_radius, self.runner_z, self.runner_z + self.RUNNER_HEIGHT, 0, self.lantern_y)
-            .cut(self.spindle_key_hole(self.runner_z, self.spindle_top_z - self.CUT_MARGIN))
-        )
+    def hammers(self):
+        return [self.hammer(y) for y in self.hammer_ys]
 
     def flume(self):
         channel = [
@@ -405,7 +338,7 @@ class Watermill:
             .union(self.box(self.FRAME_RIGHT - self.SILL_WIDTH, self.FRAME_RIGHT, front_y, self.house_rear_y, 0, self.SILL_HEIGHT))
         )
 
-        return sills.union(self.box(-self.house_half_width, self.house_half_width, self.shroud_outer_y, self.house_rear_y, 0, self.SILL_HEIGHT))
+        return sills.union(self.box(self.house_left_x, self.house_right_x, self.house_front_y, self.house_rear_y, 0, self.SILL_HEIGHT))
 
     def post(self):
         return (
@@ -416,37 +349,53 @@ class Watermill:
     def block(self):
         return (
             self.box(-self.BLOCK_WIDTH/2, self.BLOCK_WIDTH/2, self.block_y, self.block_rear_y, 0, self.block_top_z)
-            .cut(self.y_cylinder(self.fit_radius, self.block_y - self.CUT_MARGIN, self.block_y + self.axle_socket_depth, 0, self.axle_z))
-            .cut(self.z_cylinder(self.fit_radius, self.spindle_rod_bottom_z, self.block_top_z + self.CUT_MARGIN, 0, self.lantern_y))
+            .cut(self.y_cylinder(self.fit_radius, self.block_y - self.CUT_MARGIN, self.block_y + self.BLOCK_SOCKET_DEPTH, 0, self.axle_z))
         )
 
-    def legs(self):
-        legs = None
+    def pivots(self):
+        x0, x1 = self.pivot_x - self.PIVOT_DEPTH/2, self.pivot_x + self.PIVOT_DEPTH/2
 
-        for side in (-1, 1):
-            x = side*self.leg_x
+        top = self.pivot_z + self.PIVOT_HEADROOM
 
-            leg = (
-                self.box(x - self.LEG_WIDTH/2, x + self.LEG_WIDTH/2, self.lantern_y - self.LEG_WIDTH/2, self.lantern_y + self.LEG_WIDTH/2, 0, self.floor_z)
-                .union(self.pin(x, self.lantern_y, self.floor_z))
+        pivots = None
+
+        for i in range(self.HAMMER_COUNT + 1):
+            y0 = self.pivot_front_y + i*self.hammer_pitch
+
+            pivot = (
+                self.box(x0, x1, y0, y0 + self.PIVOT_WIDTH, 0, top)
+                .cut(self.y_cylinder(self.fit_radius, y0 - self.CUT_MARGIN, y0 + self.PIVOT_WIDTH + self.CUT_MARGIN, self.pivot_x, self.pivot_z))
             )
 
-            legs = leg if legs is None else legs.union(leg)
+            pivots = pivot if pivots is None else pivots.union(pivot)
 
-        return legs
+        return pivots
+
+    def anvils(self):
+        half_length = self.HEAD_LENGTH/2 + self.ANVIL_MARGIN
+        half_width = self.HAMMER_WIDTH/2 + self.ANVIL_MARGIN
+
+        anvils = None
+
+        for y in self.hammer_ys:
+            anvil = self.box(self.head_x - half_length, self.head_x + half_length, y - half_width, y + half_width, 0, self.head_z)
+
+            anvils = anvil if anvils is None else anvils.union(anvil)
+
+        return anvils
 
     def base(self):
-        return self.sills().union(self.post()).union(self.block()).union(self.legs()).union(self.pier())
+        return self.sills().union(self.post()).union(self.block()).union(self.pivots()).union(self.anvils()).union(self.pier())
 
     def axle(self):
         return self.y_cylinder(self.rod_radius, self.post_outer_y, self.post_outer_y + self.axle_length, 0, self.axle_z)
 
-    def spindle_rod(self):
-        return self.z_cylinder(self.rod_radius, self.spindle_rod_bottom_z, self.spindle_rod_bottom_z + self.spindle_rod_length, 0, self.lantern_y)
+    def pivot_rod(self):
+        return self.y_cylinder(self.rod_radius, self.pivot_front_y, self.pivot_front_y + self.pivot_rod_length, self.pivot_x, self.pivot_z)
 
 WOOD = 'hsl(30, 40%, 50%)'
+IRON = 'hsl(0, 0%, 35%)'
 STEEL = 'hsl(210, 10%, 70%)'
-STONE = 'hsl(40, 10%, 65%)'
 DARK_WOOD = 'hsl(30, 40%, 30%)'
 
 watermill = Watermill()
@@ -455,11 +404,7 @@ show_object(watermill.base(), DARK_WOOD)
 show_object(watermill.flume(), WOOD)
 show_object(watermill.waterwheel(), WOOD)
 show_object(watermill.shroud(), WOOD)
-show_object(watermill.cog_wheel(), WOOD)
-show_object(watermill.lantern(), WOOD)
-show_object(watermill.lantern_cap(), WOOD)
-show_object(watermill.spindle(), DARK_WOOD)
-show_object(watermill.floor(), DARK_WOOD)
-show_object(watermill.runner_stone(), STONE)
+show_object(watermill.cams(), DARK_WOOD)
+show_object(watermill.hammers(), IRON)
 show_object(watermill.axle(), STEEL)
-show_object(watermill.spindle_rod(), STEEL)
+show_object(watermill.pivot_rod(), STEEL)
