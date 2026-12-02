@@ -3,92 +3,77 @@ import math
 import cadquery as cq
 
 class Watermill:
+
+    KEY_WIDTH = 8
+
+    SOW_HEIGHT = 12
+
     CUT_MARGIN = 0.001
-
-    ROD_DIAMETER = 4
-
-    FIT_CLEARANCE = 0.1
-    PIN_CLEARANCE = 0.15
-    BEARING_CLEARANCE = 0.25
-
-    HUB_GAP = 0.5
-    HUB_DIAMETER = 10
 
     SILL_WIDTH = 8
     SILL_HEIGHT = 5
 
-    FRAME_LEFT = -115
-    FRAME_RIGHT = 72
-
-    POST_WIDTH = 10
-    POST_DEPTH = 6
-    POST_HEADROOM = 7
-
-    WHEEL_CAM_GAP = 4
-    WHEEL_DIAMETER = 120
-    WHEEL_GROUND_GAP = 5
-
-    BUCKET_LEAN = 25
-    BUCKET_COUNT = 16
-    BUCKET_WIDTH = 25
-    BUCKET_DEPTH = 20
-    BUCKET_THICKNESS = 1.6
-
-    SOLE_THICKNESS = 3
-    SOLE_PIN_COUNT = 8
-    SOLE_PIN_DIAMETER = 2
-
-    SHROUD_THICKNESS = 2.4
-
     SPOKE_COUNT = 6
     SPOKE_WIDTH = 5
 
-    KEY_WIDTH = 8
+    TAIL_REACH = 16
+    TAIL_LENGTH = 25
+    TAIL_STROKE = 8
 
-    CAM_GAP = 1
-    CAM_RADIUS = 28
-    CAM_LOBE_COUNT = 2
-    CAM_THICKNESS = 5
-    CAM_LOBE_WIDTH = 5
-    CAM_HUB_DIAMETER = 12
+    ARCH_WIDTH = 25
+    ARCH_HEIGHT = 50
 
-    HAMMER_GAP = 0.5
-    HAMMER_REST = 10
-    HAMMER_COUNT = 2
-    HAMMER_REACH = 5
-    HAMMER_WIDTH = 6
-    HAMMER_LENGTH = 70
-    HAMMER_HEIGHT = 6
-    HAMMER_MIN_LIFT = 5
+    FRAME_LEFT = -115
+    FRAME_RIGHT = 100
 
-    HEAD_DROP = 15
-    HEAD_LENGTH = 12
-    HEAD_POSITION = 35
+    ROD_DIAMETER = 4
 
-    PIVOT_TAIL = 6
-    PIVOT_DEPTH = 10
-    PIVOT_WIDTH = 5
-    PIVOT_HEADROOM = 5
-
-    ANVIL_MARGIN = 2
-
-    BLOCK_WALL = 4
-    BLOCK_WIDTH = 16
-    BLOCK_HEADROOM = 7
-    BLOCK_SOCKET_DEPTH = 6
+    STUMP_MARGIN = 3
 
     HOUSE_MARGIN = 4
+
+    HUB_GAP = 0.5
+    HUB_DIAMETER = 10
 
     PIN_INSET = 8
     PIN_LENGTH = 3
     PIN_DIAMETER = 3
     PIN_HEADROOM = 0.5
 
+    POST_WIDTH = 10
+    POST_DEPTH = 6
+    POST_HEADROOM = 7
+
+    TANG_SIZE = 5
+    TANG_DEPTH = 4
+    TANG_HEADROOM = 0.5
+
+    PIVOT_WIDTH = 5
+    PIVOT_DEPTH = 10
+    PIVOT_HEADROOM = 5
+
     PIER_GAP = 10
     PIER_THICKNESS = 8
 
-    ARCH_WIDTH = 25
-    ARCH_HEIGHT = 50
+    HAMMER_GAP = 0.5
+    HAMMER_COUNT = 2
+    HAMMER_WIDTH = 6
+    HAMMER_HEIGHT = 6
+    HAMMER_MIN_LIFT = 10
+
+    HANDLE_LENGTH = 40
+    HANDLE_OVERHANG = 3
+
+    WHEEL_CAM_GAP = 8
+    WHEEL_DIAMETER = 120
+    WHEEL_GROUND_GAP = 5
+
+    HEAD_TOP = 3
+    HEAD_TAPER = 6
+    HEAD_WIDTH = 10
+    HEAD_HEIGHT = 23
+    HEAD_LENGTH = 10
+    HEAD_FACE_LENGTH = 6
 
     FLUME_GAP = 4
     FLUME_WALL = 1.6
@@ -97,6 +82,34 @@ class Watermill:
     FLUME_DELIVERY = 8
     FLUME_FLOOR_LOW = 2
     FLUME_FLOOR_HIGH = 6
+
+    CAM_GAP = 1
+    CAM_RADIUS = 20
+    CAM_LOBE_COUNT = 2
+    CAM_THICKNESS = 5
+    CAM_LOBE_WIDTH = 5
+    CAM_HUB_DIAMETER = 12
+
+    BUCKET_LEAN = 25
+    BUCKET_COUNT = 16
+    BUCKET_WIDTH = 25
+    BUCKET_DEPTH = 20
+    BUCKET_THICKNESS = 1.6
+
+    SHROUD_THICKNESS = 2.4
+
+    SOLE_THICKNESS = 3
+    SOLE_PIN_COUNT = 8
+    SOLE_PIN_DIAMETER = 2
+
+    BLOCK_WALL = 4
+    BLOCK_WIDTH = 16
+    BLOCK_HEADROOM = 7
+    BLOCK_SOCKET_DEPTH = 6
+
+    FIT_CLEARANCE = 0.1
+    PIN_CLEARANCE = 0.15
+    BEARING_CLEARANCE = 0.25
 
     def __init__(self):
         self.rod_radius = self.ROD_DIAMETER/2
@@ -135,35 +148,49 @@ class Watermill:
         self.pivot_front_y = self.hammer_ys[0] - self.HAMMER_WIDTH/2 - self.HAMMER_GAP - self.PIVOT_WIDTH
         self.pivot_rear_y = self.hammer_ys[-1] + self.HAMMER_WIDTH/2 + self.HAMMER_GAP + self.PIVOT_WIDTH
 
-        self.hammer_tip_x = -self.HAMMER_REACH
-        self.pivot_x = self.hammer_tip_x - self.HAMMER_LENGTH
-        self.head_x = self.hammer_tip_x - self.HEAD_POSITION
+        cam_reach = math.sqrt(self.CAM_RADIUS**2 - self.TAIL_REACH**2)
 
-        self.hammer_z = self.axle_z + self.HAMMER_REST
-        self.pivot_z = self.hammer_z + self.HAMMER_HEIGHT/2
-        self.head_z = self.hammer_z - self.HEAD_DROP
+        assert self.TAIL_STROKE < cam_reach*2, 'Cams miss the hammer tails'
 
-        assert self.head_z > self.axle_z - self.wheel_radius, 'Hammer heads hang too low'
+        assert self.TAIL_REACH - self.CAM_HUB_DIAMETER/2 >= self.CAM_GAP, 'Hammer tails touch the cam hubs'
 
-        assert self.CAM_HUB_DIAMETER/2 < self.HAMMER_REST, 'Cam hubs touch the hammers'
+        self.hammer_top_z = self.axle_z - cam_reach + self.TAIL_STROKE
+        self.hammer_z = self.hammer_top_z - self.HAMMER_HEIGHT
+        self.pivot_z = self.hammer_top_z - self.HAMMER_HEIGHT/2
 
-        release_z = math.sqrt(self.CAM_RADIUS**2 - self.HAMMER_REACH**2)
+        self.pivot_x = self.TAIL_REACH + self.TAIL_LENGTH
+        self.head_x = self.pivot_x + self.HANDLE_LENGTH
+        self.handle_end_x = self.head_x + self.HEAD_LENGTH/2 + self.HANDLE_OVERHANG
 
-        self.tip_lift = release_z - self.HAMMER_REST
-        self.head_lift = self.tip_lift*(self.HAMMER_LENGTH - self.HEAD_POSITION)/self.HAMMER_LENGTH
+        self.head_top_z = self.hammer_top_z + self.HEAD_TOP
+        self.head_z = self.head_top_z - self.HEAD_HEIGHT
+
+        assert self.head_z + self.HEAD_TAPER < self.hammer_z, 'Hammer heads are too short for the handles'
+
+        assert self.HEAD_WIDTH < self.hammer_pitch, 'Hammer heads touch each other'
+
+        assert self.pivot_front_y - self.shroud_outer_y >= self.CAM_GAP or self.pivot_x - self.PIVOT_DEPTH/2 > self.wheel_radius, 'Pivots reach the waterwheel'
+
+        self.head_lift = self.TAIL_STROKE*self.HANDLE_LENGTH/self.TAIL_LENGTH
 
         assert self.head_lift >= self.HAMMER_MIN_LIFT, 'Cams do not lift the hammers enough'
 
-        assert -self.head_x - self.HEAD_LENGTH/2 - self.CAM_RADIUS >= self.CAM_GAP, 'Cams reach the hammer heads'
+        self.sow_z = self.head_z - self.SOW_HEIGHT
+
+        assert self.sow_z - self.TANG_DEPTH - self.TANG_HEADROOM > self.SILL_HEIGHT, 'Sow block is too tall'
+
+        self.stump_half_length = self.HEAD_LENGTH/2 + self.STUMP_MARGIN
+        self.stump_y0 = self.hammer_ys[0] - self.HEAD_WIDTH/2 - self.STUMP_MARGIN
+        self.stump_y1 = self.hammer_ys[-1] + self.HEAD_WIDTH/2 + self.STUMP_MARGIN
+        self.stump_y = (self.stump_y0 + self.stump_y1)/2
+
+        assert self.head_x + self.stump_half_length <= self.FRAME_RIGHT, 'Stump does not fit in the frame'
 
         self.house_front_y = self.pivot_front_y - self.HOUSE_MARGIN
-        self.house_rear_y = max(self.pivot_rear_y, self.block_rear_y) + self.HOUSE_MARGIN
-        self.house_left_x = self.pivot_x - self.PIVOT_DEPTH/2 - self.HOUSE_MARGIN
-        self.house_right_x = self.BLOCK_WIDTH/2 + self.HOUSE_MARGIN
+        self.house_rear_y = max(self.pivot_rear_y, self.block_rear_y, self.stump_y1) + self.HOUSE_MARGIN
+        self.house_left_x = -self.BLOCK_WIDTH/2 - self.HOUSE_MARGIN
 
         self.pier_right = -self.wheel_radius - self.PIER_GAP
-
-        assert self.house_left_x > self.FRAME_LEFT + self.SILL_WIDTH, 'Hammers do not fit in the frame'
 
         self.flume_z = self.axle_z + self.wheel_radius + self.FLUME_GAP
         self.flume_top_z = self.flume_z + self.FLUME_FLOOR_HIGH + self.FLUME_DEPTH
@@ -276,17 +303,42 @@ class Watermill:
     def cams(self):
         return [self.cam(i) for i in range(self.HAMMER_COUNT)]
 
-    def hammer(self, y):
+    def handle(self, y):
         y0, y1 = y - self.HAMMER_WIDTH/2, y + self.HAMMER_WIDTH/2
 
         return (
-            self.box(self.pivot_x - self.PIVOT_TAIL, self.hammer_tip_x, y0, y1, self.hammer_z, self.hammer_z + self.HAMMER_HEIGHT)
-            .union(self.box(self.head_x - self.HEAD_LENGTH/2, self.head_x + self.HEAD_LENGTH/2, y0, y1, self.head_z, self.hammer_z + self.CUT_MARGIN))
+            self.box(self.TAIL_REACH, self.handle_end_x, y0, y1, self.hammer_z, self.hammer_top_z)
             .cut(self.y_cylinder(self.bearing_radius, y0 - self.CUT_MARGIN, y1 + self.CUT_MARGIN, self.pivot_x, self.pivot_z))
         )
 
-    def hammers(self):
-        return [self.hammer(y) for y in self.hammer_ys]
+    def head(self, y):
+        x0, x1 = self.head_x - self.HEAD_LENGTH/2, self.head_x + self.HEAD_LENGTH/2
+
+        face = self.HEAD_FACE_LENGTH/2
+
+        shoulder_z = self.head_z + self.HEAD_TAPER
+
+        profile = [
+            (x0, self.head_top_z),
+            (x1, self.head_top_z),
+            (x1, shoulder_z),
+            (self.head_x + face, self.head_z),
+            (self.head_x - face, self.head_z),
+            (x0, shoulder_z),
+        ]
+
+        eye = self.HAMMER_WIDTH/2 + self.FIT_CLEARANCE
+
+        return (
+            self.y_prism(profile, y - self.HEAD_WIDTH/2, y + self.HEAD_WIDTH/2)
+            .cut(self.box(x0 - self.CUT_MARGIN, x1 + self.CUT_MARGIN, y - eye, y + eye, self.hammer_z - self.FIT_CLEARANCE, self.hammer_top_z + self.FIT_CLEARANCE))
+        )
+
+    def handles(self):
+        return [self.handle(y) for y in self.hammer_ys]
+
+    def heads(self):
+        return [self.head(y) for y in self.hammer_ys]
 
     def flume(self):
         channel = [
@@ -338,7 +390,7 @@ class Watermill:
             .union(self.box(self.FRAME_RIGHT - self.SILL_WIDTH, self.FRAME_RIGHT, front_y, self.house_rear_y, 0, self.SILL_HEIGHT))
         )
 
-        return sills.union(self.box(self.house_left_x, self.house_right_x, self.house_front_y, self.house_rear_y, 0, self.SILL_HEIGHT))
+        return sills.union(self.box(self.house_left_x, self.FRAME_RIGHT, self.house_front_y, self.house_rear_y, 0, self.SILL_HEIGHT))
 
     def post(self):
         return (
@@ -371,21 +423,27 @@ class Watermill:
 
         return pivots
 
-    def anvils(self):
-        half_length = self.HEAD_LENGTH/2 + self.ANVIL_MARGIN
-        half_width = self.HAMMER_WIDTH/2 + self.ANVIL_MARGIN
+    def tang(self, x, y, z):
+        half = self.TANG_SIZE/2
 
-        anvils = None
+        return self.box(x - half, x + half, y - half, y + half, z - self.TANG_DEPTH, z + self.CUT_MARGIN)
 
-        for y in self.hammer_ys:
-            anvil = self.box(self.head_x - half_length, self.head_x + half_length, y - half_width, y + half_width, 0, self.head_z)
+    def socket(self, x, y, z):
+        half = self.TANG_SIZE/2 + self.FIT_CLEARANCE
 
-            anvils = anvil if anvils is None else anvils.union(anvil)
+        return self.box(x - half, x + half, y - half, y + half, z - self.TANG_DEPTH - self.TANG_HEADROOM, z + self.CUT_MARGIN)
 
-        return anvils
+    def stump_footprint(self, z0, z1):
+        return self.box(self.head_x - self.stump_half_length, self.head_x + self.stump_half_length, self.stump_y0, self.stump_y1, z0, z1)
+
+    def stump(self):
+        return self.stump_footprint(0, self.sow_z).cut(self.socket(self.head_x, self.stump_y, self.sow_z))
+
+    def sow_block(self):
+        return self.stump_footprint(self.sow_z, self.head_z).union(self.tang(self.head_x, self.stump_y, self.sow_z))
 
     def base(self):
-        return self.sills().union(self.post()).union(self.block()).union(self.pivots()).union(self.anvils()).union(self.pier())
+        return self.sills().union(self.post()).union(self.block()).union(self.pivots()).union(self.stump()).union(self.pier())
 
     def axle(self):
         return self.y_cylinder(self.rod_radius, self.post_outer_y, self.post_outer_y + self.axle_length, 0, self.axle_z)
@@ -394,17 +452,21 @@ class Watermill:
         return self.y_cylinder(self.rod_radius, self.pivot_front_y, self.pivot_front_y + self.pivot_rod_length, self.pivot_x, self.pivot_z)
 
 WOOD = 'hsl(30, 40%, 50%)'
-IRON = 'hsl(0, 0%, 35%)'
+IRON = 'hsl(0, 0%, 40%)'
 STEEL = 'hsl(210, 10%, 70%)'
 DARK_WOOD = 'hsl(30, 40%, 30%)'
+
+WHEEL_OPACITY = 0.5
 
 watermill = Watermill()
 
 show_object(watermill.base(), DARK_WOOD)
 show_object(watermill.flume(), WOOD)
-show_object(watermill.waterwheel(), WOOD)
-show_object(watermill.shroud(), WOOD)
+show_object(watermill.waterwheel(), WOOD, WHEEL_OPACITY)
+show_object(watermill.shroud(), WOOD, WHEEL_OPACITY)
 show_object(watermill.cams(), DARK_WOOD)
-show_object(watermill.hammers(), IRON)
+show_object(watermill.handles(), WOOD)
+show_object(watermill.heads(), IRON)
+show_object(watermill.sow_block(), IRON)
 show_object(watermill.axle(), STEEL)
 show_object(watermill.pivot_rod(), STEEL)
